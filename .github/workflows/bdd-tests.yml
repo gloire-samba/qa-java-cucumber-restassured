@@ -1,0 +1,54 @@
+name: Java BDD API Tests (Cucumber & REST Assured)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Permet de relancer manuellement toute la suite ou un sous-ensemble de tags depuis l'onglet Actions
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: 'Expression de tags Cucumber optionnelle (ex: @smoke, @security, @contract)'
+        required: false
+        default: ''
+
+jobs:
+  bdd-api-tests:
+    name: Maven Cucumber BDD Suite (Java 21)
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # JDK 21 LTS (Temurin) avec cache automatique des dépendances Maven (~/.m2)
+      - name: Setup Java 21 & Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      # Exécute les 19 scénarios par défaut, ou uniquement les tags saisis lors d'un déclenchement manuel
+      - name: Run Cucumber BDD tests
+        env:
+          CUCUMBER_TAGS: ${{ github.event.inputs.tags }}
+        run: |
+          if [ -n "$CUCUMBER_TAGS" ]; then
+            echo "Exécution filtrée sur les tags : $CUCUMBER_TAGS"
+            mvn -B clean test -Dcucumber.filter.tags="$CUCUMBER_TAGS"
+          else
+            echo "Exécution de la suite complète (19 scénarios)"
+            mvn -B clean test
+          fi
+
+      # Archivage systématique des rapports HTML et JSON (même si un scénario échoue)
+      - name: Upload Cucumber HTML & JSON reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-bdd-reports
+          path: target/cucumber-reports/
+          retention-days: 14

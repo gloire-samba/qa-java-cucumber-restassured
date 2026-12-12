@@ -1,0 +1,14 @@
+# Dossier de build Maven (classes compilées, rapports Surefire et Cucumber)
+target/
+
+# Fichiers IDE (IntelliJ, Eclipse, VS Code Java)
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# Logs et variables locales
+*.log
+.env
